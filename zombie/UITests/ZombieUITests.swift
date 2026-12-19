@@ -5,6 +5,41 @@ final class ZombieUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testHexBoardSelectionMovementAndZoom() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let search = app.textFields["Search"].firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 8))
+        search.tap()
+        search.typeText("Play Mode Tutorial")
+        let tutorial = app.staticTexts["Play Mode Tutorial"].firstMatch
+        XCTAssertTrue(tutorial.waitForExistence(timeout: 8))
+        tutorial.tap()
+        let start = app.buttons["Start Game"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 8))
+        start.tap()
+
+        let unit = app.buttons["play-hex-5-7"]
+        XCTAssertTrue(unit.waitForExistence(timeout: 8))
+        unit.tap()
+        let destination = app.buttons["play-hex-6-7"]
+        XCTAssertTrue(destination.isEnabled)
+        XCTAssertTrue(destination.label.contains("Move to Road hex"))
+        destination.tap()
+        let event = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "moves to 6,7")).firstMatch
+        XCTAssertTrue(event.waitForExistence(timeout: 8))
+        XCTAssertTrue(destination.label.contains("Blue Rifle"))
+
+        let zoom = app.buttons["Zoom in hex map"].firstMatch
+        XCTAssertTrue(zoom.exists)
+        zoom.tap()
+        XCTAssertTrue(app.buttons["Zoom out hex map"].firstMatch.isEnabled)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Colored hex movement and zoom"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
     func testScenarioBrowserLoadsAndRunsPreview() throws {
         let app = XCUIApplication()
         app.launch()

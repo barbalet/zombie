@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scenarioID": "newry-road-1993",
-  "width": 14,
-  "height": 10,
-  "cellYards": 18,
+  "width": 28,
+  "height": 20,
+  "cellYards": 9,
   "legend": {
     ".": [
       "field"
@@ -39,21 +39,43 @@
     ]
   },
   "rows": [
-    "##############",
-    "#........--..#",
-    "#........----#",
-    "#...-...-H-..#",
-    "#.c.----0....#",
-    "==g=g..-.....#",
-    "#.c.c......p.#",
-    "#............#",
-    "#............#",
-    "##############"
+    "############################",
+    "############################",
+    "##................----....##",
+    "##................----....##",
+    "##................--------##",
+    "##................--------##",
+    "##......--......--HH--....##",
+    "##......--......--HH--....##",
+    "##..cc..--------00........##",
+    "##..cc..--------00........##",
+    "====gg==gg....--..........##",
+    "====gg==gg....--..........##",
+    "##..cc..cc............pp..##",
+    "##..cc..cc............pp..##",
+    "##........................##",
+    "##........................##",
+    "##........................##",
+    "##........................##",
+    "############################",
+    "############################"
   ],
   "protectedCells": [
     {
-      "x": 11,
-      "y": 6
+      "x": 22,
+      "y": 12
+    },
+    {
+      "x": 23,
+      "y": 12
+    },
+    {
+      "x": 22,
+      "y": 13
+    },
+    {
+      "x": 23,
+      "y": 13
     }
   ],
   "movement": {
@@ -62,13 +84,11 @@
     "coverCost": 3,
     "blockedTags": [
       "wall",
-      "building",
-      "base",
-      "checkpoint",
       "river",
       "protected"
     ],
-    "notes": "Roads, lanes, rails, and exits are fastest; cover, hedges, and elevation are slower; walls, buildings, bases, checkpoints, rivers, and protected cells block infantry movement."
+    "notes": "Each activation has 6 movement points. Roads cost 1; fields cost 2; vegetation and buildings cost 3. Walls, rivers, and protected hexes block movement."
   },
-  "notes": "Crossmaglen base, road, and civilian space are abstracted; aircraft lanes are timing markers, not flight procedures. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain."
+  "notes": "Small pointy-top hexes cover the full map; odd rows offset right. Crossmaglen base, road, and civilian space are abstracted; aircraft lanes are timing markers, not flight procedures. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain.",
+  "topology": "hex-odd-r"
 }

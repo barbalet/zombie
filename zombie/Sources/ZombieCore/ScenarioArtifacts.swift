@@ -39,7 +39,7 @@ public struct ScenarioCompletionRecord: Codable, Equatable, Identifiable {
 }
 
 public struct PlayableGameSave: Codable, Equatable, Identifiable {
-    public static let currentSchemaVersion = 2
+    public static let currentSchemaVersion = 3
 
     public var id: String { state.scenarioID }
     public var schemaVersion: Int
@@ -66,6 +66,13 @@ public struct PlayableGameSave: Codable, Equatable, Identifiable {
         }
         savedAt = try container.decode(Date.self, forKey: .savedAt)
         state = try container.decode(PlayableGameState.self, forKey: .state)
+        if state.schemaVersion < 3 {
+            for index in state.actors.indices {
+                state.actors[index].position = state.actors[index].position.subdividedHex
+            }
+            state.moveTarget = state.moveTarget?.subdividedHex
+            state.schemaVersion = 3
+        }
     }
 }
 

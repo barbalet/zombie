@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scenarioID": "coagh-1991",
-  "width": 13,
-  "height": 9,
-  "cellYards": 6,
+  "width": 26,
+  "height": 18,
+  "cellYards": 3,
   "legend": {
     ".": [
       "field"
@@ -42,20 +42,41 @@
     ]
   },
   "rows": [
-    "#############",
-    "#...........#",
-    "#...........#",
-    "#.c.c..c.0..#",
-    "E=====P====O#",
-    "#.c1c..c.-..#",
-    "#..c.....0..#",
-    "#...........#",
-    "#############"
+    "##########################",
+    "##########################",
+    "##......................##",
+    "##......................##",
+    "##......................##",
+    "##......................##",
+    "##..cc..cc....cc..00....##",
+    "##..cc..cc....cc..00....##",
+    "EE==========PP========OO##",
+    "EE==========PP========OO##",
+    "##..cc11cc....cc..--....##",
+    "##..cc11cc....cc..--....##",
+    "##....cc..........00....##",
+    "##....cc..........00....##",
+    "##......................##",
+    "##......................##",
+    "##########################",
+    "##########################"
   ],
   "protectedCells": [
     {
-      "x": 6,
-      "y": 4
+      "x": 12,
+      "y": 8
+    },
+    {
+      "x": 13,
+      "y": 8
+    },
+    {
+      "x": 12,
+      "y": 9
+    },
+    {
+      "x": 13,
+      "y": 9
     }
   ],
   "movement": {
@@ -64,13 +85,11 @@
     "coverCost": 3,
     "blockedTags": [
       "wall",
-      "building",
-      "base",
-      "checkpoint",
       "river",
       "protected"
     ],
-    "notes": "Roads, lanes, rails, and exits are fastest; cover, hedges, and elevation are slower; walls, buildings, bases, checkpoints, rivers, and protected cells block infantry movement."
+    "notes": "Each activation has 6 movement points. Roads cost 1; fields cost 2; vegetation and buildings cost 3. Walls, rivers, and protected hexes block movement."
   },
-  "notes": "Village civilian space is protected and not targetable. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain."
+  "notes": "Small pointy-top hexes cover the full map; odd rows offset right. Village civilian space is protected and not targetable. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain.",
+  "topology": "hex-odd-r"
 }

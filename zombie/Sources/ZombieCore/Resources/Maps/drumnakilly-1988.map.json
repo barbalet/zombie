@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scenarioID": "drumnakilly-1988",
-  "width": 13,
-  "height": 10,
-  "cellYards": 6,
+  "width": 26,
+  "height": 20,
+  "cellYards": 3,
   "legend": {
     ".": [
       "field"
@@ -35,33 +35,39 @@
     ]
   },
   "rows": [
-    "#############",
-    "#...........#",
-    "#...........#",
-    "#.c.c.c.c0c.#",
-    "E==========O#",
-    "#.c-c.c.c-c.#",
-    "#........0..#",
-    "#...........#",
-    "#...........#",
-    "#############"
+    "##########################",
+    "##########################",
+    "##......................##",
+    "##......................##",
+    "##......................##",
+    "##......................##",
+    "##..cc..cc..cc..cc00cc..##",
+    "##..cc..cc..cc..cc00cc..##",
+    "EE====================OO##",
+    "EE====================OO##",
+    "##..cc--cc..cc..cc--cc..##",
+    "##..cc--cc..cc..cc--cc..##",
+    "##................00....##",
+    "##................00....##",
+    "##......................##",
+    "##......................##",
+    "##......................##",
+    "##......................##",
+    "##########################",
+    "##########################"
   ],
-  "protectedCells": [
-
-  ],
+  "protectedCells": [],
   "movement": {
     "defaultCost": 2,
     "roadCost": 1,
     "coverCost": 3,
     "blockedTags": [
       "wall",
-      "building",
-      "base",
-      "checkpoint",
       "river",
       "protected"
     ],
-    "notes": "Roads, lanes, rails, and exits are fastest; cover, hedges, and elevation are slower; walls, buildings, bases, checkpoints, rivers, and protected cells block infantry movement."
+    "notes": "Each activation has 6 movement points. Roads cost 1; fields cost 2; vegetation and buildings cost 3. Walls, rivers, and protected hexes block movement."
   },
-  "notes": "Road approach and hedgerow positions are abstracted. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain."
+  "notes": "Small pointy-top hexes cover the full map; odd rows offset right. Road approach and hedgerow positions are abstracted. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain.",
+  "topology": "hex-odd-r"
 }

@@ -84,19 +84,38 @@ public struct GridPoint: Codable, Hashable, Identifiable {
         self.y = y
     }
 
+    /// Pointy-top, odd-row offset hexes. Odd rows are shifted half a hex right.
+    public var neighbors: [GridPoint] {
+        let left = x - (y & 1 == 0 ? 1 : 0)
+        return [
+            GridPoint(x: x - 1, y: y), GridPoint(x: x + 1, y: y),
+            GridPoint(x: left, y: y - 1), GridPoint(x: left + 1, y: y - 1),
+            GridPoint(x: left, y: y + 1), GridPoint(x: left + 1, y: y + 1)
+        ]
+    }
+
     public func distance(to other: GridPoint) -> Int {
-        abs(x - other.x) + abs(y - other.y)
+        let q = x - (y - (y & 1)) / 2
+        let otherQ = other.x - (other.y - (other.y & 1)) / 2
+        let dq = q - otherQ
+        let dr = y - other.y
+        return (abs(dq) + abs(dr) + abs(dq + dr)) / 2
     }
 
     public func step(toward other: GridPoint) -> GridPoint {
-        if x != other.x {
-            return GridPoint(x: x + (other.x > x ? 1 : -1), y: y)
-        }
-        if y != other.y {
-            return GridPoint(x: x, y: y + (other.y > y ? 1 : -1))
-        }
-        return self
+        guard self != other else { return self }
+        return neighbors.min {
+            let left = $0.distance(to: other), right = $1.distance(to: other)
+            return left == right ? $0.id < $1.id : left < right
+        } ?? self
     }
+
+    /// Anchor inside the four small hexes replacing a legacy square map cell.
+    public var subdividedHex: GridPoint { GridPoint(x: x * 2 + 1, y: y * 2 + 1) }
+}
+
+public enum MapTopology: String, Codable {
+    case hexOddR = "hex-odd-r"
 }
 
 public struct ScenarioSource: Codable, Equatable {
@@ -130,8 +149,8 @@ public struct ScenarioMovementProfile: Codable, Equatable {
         defaultCost: 2,
         roadCost: 1,
         coverCost: 3,
-        blockedTags: [.wall, .building, .base, .checkpoint, .river, .protected],
-        notes: "Roads and lanes are fastest; cover slows movement; walls, buildings, bases, checkpoints, rivers, and protected cells block infantry movement."
+        blockedTags: [.wall, .river, .protected],
+        notes: "Each activation has 6 movement points. Roads cost 1; fields cost 2; vegetation and buildings cost 3. Walls, rivers, and protected hexes block movement."
     )
 
     public init(defaultCost: Int, roadCost: Int, coverCost: Int, blockedTags: [TerrainTag], notes: String) {
@@ -144,6 +163,8 @@ public struct ScenarioMovementProfile: Codable, Equatable {
 }
 
 public struct ScenarioMap: Codable, Equatable {
+    public static let movementBudget = 6
+    public var topology: MapTopology
     public var width: Int
     public var height: Int
     public var cellYards: Int
@@ -153,6 +174,7 @@ public struct ScenarioMap: Codable, Equatable {
     public var notes: String
 
     enum CodingKeys: String, CodingKey {
+        case topology
         case width
         case height
         case cellYards
@@ -169,6 +191,7 @@ public struct ScenarioMap: Codable, Equatable {
         cells: [ScenarioMapCell],
         protectedCells: [GridPoint],
         movement: ScenarioMovementProfile = .standard,
+        topology: MapTopology = .hexOddR,
         notes: String
     ) {
         self.width = width
@@ -177,11 +200,13 @@ public struct ScenarioMap: Codable, Equatable {
         self.cells = cells
         self.protectedCells = protectedCells
         self.movement = movement
+        self.topology = topology
         self.notes = notes
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        topology = try container.decodeIfPresent(MapTopology.self, forKey: .topology) ?? .hexOddR
         width = try container.decode(Int.self, forKey: .width)
         height = try container.decode(Int.self, forKey: .height)
         cellYards = try container.decode(Int.self, forKey: .cellYards)
@@ -197,7 +222,7 @@ public struct ScenarioMap: Codable, Equatable {
     }
 
     public var coverCells: Set<GridPoint> {
-        Set(cells.filter { $0.tags.contains(.cover) || $0.tags.contains(.hedge) || $0.tags.contains(.wall) || $0.tags.contains(.building) }.map(\.point))
+        Set(cells.filter { providesCover(at: $0.point) }.map(\.point))
     }
 
     public var protectedCellSet: Set<GridPoint> {
@@ -208,28 +233,73 @@ public struct ScenarioMap: Codable, Equatable {
         point.x >= 0 && point.y >= 0 && point.x < width && point.y < height
     }
 
+    public func providesCover(at point: GridPoint) -> Bool {
+        tags(at: point).contains { [.cover, .hedge, .wall, .building, .base, .checkpoint].contains($0) }
+    }
+
+    public func isProtected(_ point: GridPoint) -> Bool {
+        protectedCells.contains(point) || tags(at: point).contains(.protected)
+    }
+
     public func tags(at point: GridPoint) -> [TerrainTag] {
-        cells.first { $0.point == point }?.tags ?? [.field]
+        // Materialized maps are dense and row-major; retain sparse-map compatibility.
+        let index = point.y * width + point.x
+        if contains(point), cells.indices.contains(index), cells[index].point == point {
+            return cells[index].tags
+        }
+        return cells.first { $0.point == point }?.tags ?? [.field]
     }
 
     public func movementCost(at point: GridPoint) -> Int? {
-        guard contains(point), !blockedCells.contains(point), !protectedCellSet.contains(point) else {
+        guard contains(point), !protectedCells.contains(point) else {
             return nil
         }
 
         let tags = tags(at: point)
+        guard !tags.contains(.protected), !tags.contains(where: movement.blockedTags.contains) else { return nil }
         if tags.contains(.road) || tags.contains(.lane) || tags.contains(.rail) || tags.contains(.exit) {
             return movement.roadCost
         }
-        if tags.contains(.cover) || tags.contains(.hedge) || tags.contains(.elevation) {
+        if tags.contains(.cover) || tags.contains(.hedge) || tags.contains(.elevation) || tags.contains(.building) || tags.contains(.base) || tags.contains(.checkpoint) {
             return movement.coverCost
         }
         return movement.defaultCost
+    }
+
+    public func neighbors(of point: GridPoint) -> [GridPoint] {
+        point.neighbors.filter(contains)
+    }
+
+    /// Least-cost paths across six shared edges; blocked and occupied hexes cannot be crossed.
+    public func movementPaths(from start: GridPoint, budget: Int = ScenarioMap.movementBudget, occupied: Set<GridPoint> = []) -> [GridPoint: [GridPoint]] {
+        guard contains(start), budget > 0 else { return [:] }
+        var costs = [start: 0]
+        var paths = [start: [GridPoint]()] // Paths exclude the starting hex.
+        var frontier = [start]
+        while !frontier.isEmpty {
+            let index = frontier.indices.min {
+                let left = frontier[$0], right = frontier[$1]
+                return costs[left]! == costs[right]! ? left.id < right.id : costs[left]! < costs[right]!
+            }!
+            let current = frontier.remove(at: index)
+            for next in neighbors(of: current) where !occupied.contains(next) {
+                guard let stepCost = movementCost(at: next) else { continue }
+                let cost = costs[current]! + stepCost
+                if cost <= budget && cost < costs[next, default: Int.max] {
+                    costs[next] = cost
+                    paths[next] = paths[current]! + [next]
+                    if !frontier.contains(next) { frontier.append(next) }
+                }
+            }
+        }
+        paths.removeValue(forKey: start)
+        return paths
     }
 }
 
 public struct ScenarioMapFile: Codable, Equatable {
     public var schemaVersion: Int
+    public var topology: MapTopology
     public var scenarioID: String
     public var width: Int
     public var height: Int
@@ -242,6 +312,7 @@ public struct ScenarioMapFile: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case schemaVersion
+        case topology
         case scenarioID
         case width
         case height
@@ -256,6 +327,7 @@ public struct ScenarioMapFile: Codable, Equatable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        topology = try container.decodeIfPresent(MapTopology.self, forKey: .topology) ?? .hexOddR
         scenarioID = try container.decode(String.self, forKey: .scenarioID)
         width = try container.decode(Int.self, forKey: .width)
         height = try container.decode(Int.self, forKey: .height)
@@ -268,7 +340,7 @@ public struct ScenarioMapFile: Codable, Equatable {
     }
 
     public func materializedMap(expectedScenarioID: String) throws -> ScenarioMap {
-        guard schemaVersion == 1 else {
+        guard schemaVersion == 1 || schemaVersion == 2 else {
             throw ScenarioMapFileError.invalidSchemaVersion(scenarioID)
         }
         guard scenarioID == expectedScenarioID else {
@@ -301,6 +373,7 @@ public struct ScenarioMapFile: Codable, Equatable {
             cells: cells,
             protectedCells: protectedCells,
             movement: movement,
+            topology: topology,
             notes: notes
         )
     }
@@ -316,7 +389,7 @@ public enum ScenarioMapFileError: Error, CustomStringConvertible {
     public var description: String {
         switch self {
         case .invalidSchemaVersion(let scenarioID):
-            return "Map file for \(scenarioID) must use schemaVersion 1."
+            return "Map file for \(scenarioID) must use schemaVersion 1 or 2."
         case .scenarioMismatch(let expected, let actual):
             return "Map file scenario mismatch: expected \(expected), found \(actual)."
         case .invalidHeight(let scenarioID):

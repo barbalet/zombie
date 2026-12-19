@@ -146,7 +146,8 @@ public final class ZombieSkirmishSimulator {
 
         for turn in 1...max(1, limit) {
             for vehicle in scenario.mechanics.vehicles {
-                guard let point = vehicle.path[safe: min(turn - 1, vehicle.path.count - 1)] else {
+                let routeIndex = min((turn - 1) * 2, vehicle.path.count - 1)
+                guard let point = vehicle.path[safe: routeIndex] else {
                     continue
                 }
                 if protectedCells.contains(point) {
@@ -159,7 +160,7 @@ public final class ZombieSkirmishSimulator {
                 eventID += 1
 
                 for hazard in scenario.mechanics.explosives where !triggered.contains(hazard.id) {
-                    if point.distance(to: hazard.point) <= max(0, hazard.radius) {
+                    if vehicle.path.prefix(routeIndex + 1).contains(where: { $0.distance(to: hazard.point) <= max(0, hazard.radius) }) {
                         triggered.insert(hazard.id)
                         damagedVehicles.insert(vehicle.id)
                         events.append(ScenarioEvent(id: eventID, turn: turn, phase: "abstract-blast", actor: hazard.label, target: vehicle.label, summary: "\(hazard.label) triggers against \(vehicle.label): \(hazard.abstractEffect)."))
@@ -197,7 +198,7 @@ public final class ZombieSkirmishSimulator {
 
         for turn in 1...max(1, limit) {
             for lane in scenario.mechanics.aircraft where turn >= lane.entryTurn && turn <= lane.exitTurn {
-                let laneIndex = min(max(turn - lane.entryTurn, 0), max(0, lane.path.count - 1))
+                let laneIndex = min(max(turn - lane.entryTurn, 0) * 2, max(0, lane.path.count - 1))
                 guard let point = lane.path[safe: laneIndex] else {
                     continue
                 }
@@ -316,7 +317,7 @@ public final class ZombieSkirmishSimulator {
             let current = frontier.remove(at: currentIndex)
 
             if destinations.contains(current) {
-                return firstStep(from: start, to: current, cameFrom: cameFrom)
+                return movementDestination(from: start, to: current, cameFrom: cameFrom, map: map)
             }
 
             for neighbor in neighbors(of: current, in: map, toward: target) {
@@ -337,24 +338,26 @@ public final class ZombieSkirmishSimulator {
         return nil
     }
 
-    private func firstStep(from start: GridPoint, to destination: GridPoint, cameFrom: [GridPoint: GridPoint]) -> GridPoint? {
+    private func movementDestination(from start: GridPoint, to destination: GridPoint, cameFrom: [GridPoint: GridPoint], map: ScenarioMap) -> GridPoint? {
         var current = destination
-        var previous = cameFrom[current]
-        while let previousPoint = previous, previousPoint != start {
-            current = previousPoint
-            previous = cameFrom[current]
+        var path: [GridPoint] = []
+        while current != start {
+            path.append(current)
+            guard let previous = cameFrom[current] else { return nil }
+            current = previous
         }
-        return current == start ? nil : current
+        var remaining = ScenarioMap.movementBudget
+        var result: GridPoint?
+        for point in path.reversed() {
+            guard let cost = map.movementCost(at: point), cost <= remaining else { break }
+            remaining -= cost
+            result = point
+        }
+        return result
     }
 
     private func neighbors(of point: GridPoint, in map: ScenarioMap, toward target: GridPoint) -> [GridPoint] {
-        [
-            GridPoint(x: point.x + 1, y: point.y),
-            GridPoint(x: point.x - 1, y: point.y),
-            GridPoint(x: point.x, y: point.y + 1),
-            GridPoint(x: point.x, y: point.y - 1)
-        ]
-        .filter { map.contains($0) }
+        map.neighbors(of: point)
         .sorted { left, right in
             let leftDistance = left.distance(to: target)
             let rightDistance = right.distance(to: target)

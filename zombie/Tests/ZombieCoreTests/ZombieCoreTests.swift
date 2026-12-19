@@ -3,6 +3,140 @@ import XCTest
 @testable import ZombieCore
 
 final class ZombieCoreTests: XCTestCase {
+    func testHexNeighborsAndDistancesAgreeForBothRowParities() {
+        for y in -2...4 {
+            let center = GridPoint(x: 4, y: y)
+            XCTAssertEqual(Set(center.neighbors).count, 6)
+            for neighbor in center.neighbors {
+                XCTAssertEqual(center.distance(to: neighbor), 1)
+                XCTAssertEqual(neighbor.distance(to: center), 1)
+                XCTAssertTrue(neighbor.neighbors.contains(center))
+            }
+            let target = GridPoint(x: 11, y: 9)
+            var point = center
+            let distance = center.distance(to: target)
+            for _ in 0..<distance { point = point.step(toward: target) }
+            XCTAssertEqual(point, target)
+        }
+        XCTAssertTrue(GridPoint(x: 4, y: 2).neighbors.contains(GridPoint(x: 3, y: 3)))
+        XCTAssertFalse(GridPoint(x: 4, y: 2).neighbors.contains(GridPoint(x: 5, y: 3)))
+        XCTAssertTrue(GridPoint(x: 4, y: 3).neighbors.contains(GridPoint(x: 5, y: 4)))
+        XCTAssertEqual(GridPoint(x: 0, y: 0).distance(to: GridPoint(x: 2, y: 4)), 4)
+    }
+
+    func testHexMovementUsesTerrainBudgetAndCannotCrossBlockers() {
+        let start = GridPoint(x: 1, y: 2)
+        var map = ScenarioMap(width: 9, height: 5, cellYards: 3, cells: [], protectedCells: [], notes: "Test board")
+        for y in 0..<map.height {
+            for x in 0..<map.width {
+                map.cells.append(ScenarioMapCell(point: GridPoint(x: x, y: y), tags: [.road]))
+            }
+        }
+        var paths = map.movementPaths(from: start)
+        XCTAssertEqual(paths[GridPoint(x: 7, y: 2)]?.count, 6)
+        XCTAssertNil(paths[GridPoint(x: 8, y: 2)])
+        XCTAssertNil(paths[start])
+        for (destination, path) in paths {
+            XCTAssertEqual(path.last, destination)
+            var previous = start
+            for step in path {
+                XCTAssertEqual(previous.distance(to: step), 1)
+                previous = step
+            }
+        }
+
+        // A full wall separates the board; cheap roads on the other side are unreachable.
+        for y in 0..<map.height { map.cells[y * map.width + 4].tags = [.wall] }
+        paths = map.movementPaths(from: start)
+        XCTAssertFalse(paths.keys.contains { $0.x >= 4 })
+        map.cells[2 * map.width + 4].tags = [.building]
+        let doorway = GridPoint(x: 4, y: 2)
+        XCTAssertEqual(map.movementCost(at: doorway), 3)
+        XCTAssertNotNil(map.movementPaths(from: start)[GridPoint(x: 5, y: 2)])
+        XCTAssertNil(map.movementPaths(from: start)[GridPoint(x: 6, y: 2)])
+        XCTAssertFalse(map.movementPaths(from: start, occupied: [doorway]).keys.contains { $0.x >= 4 })
+        map.protectedCells = [doorway]
+        XCTAssertFalse(map.movementPaths(from: start).keys.contains { $0.x >= 4 })
+    }
+
+    func testEveryHexMapIsDenseConnectedAndHasContinuousRoutes() throws {
+        let catalog = try ScenarioCatalog.bundled()
+        XCTAssertEqual(catalog.scenarios.count, 25)
+        for scenario in catalog.scenarios {
+            let map = scenario.map
+            XCTAssertEqual(map.topology, .hexOddR, scenario.id)
+            XCTAssertGreaterThanOrEqual(map.width, 20, scenario.id)
+            XCTAssertGreaterThanOrEqual(map.height, 16, scenario.id)
+            XCTAssertEqual(Set(map.cells.map(\.point)).count, map.width * map.height, scenario.id)
+            let walkable = Set(map.cells.map(\.point).filter { map.movementCost(at: $0) != nil })
+            let start = try XCTUnwrap(scenario.actors.first?.position)
+            var visited: Set<GridPoint> = [start]
+            var frontier = [start]
+            while let current = frontier.popLast() {
+                for next in map.neighbors(of: current) where walkable.contains(next) && !visited.contains(next) {
+                    visited.insert(next)
+                    frontier.append(next)
+                }
+            }
+            XCTAssertEqual(visited, walkable, "Disconnected terrain: \(scenario.id)")
+            XCTAssertTrue(visited.contains(scenario.objective.point), "Unreachable objective: \(scenario.id)")
+            for actor in scenario.actors {
+                XCTAssertTrue(visited.contains(actor.position), "Blocked actor: \(scenario.id) / \(actor.id)")
+            }
+            for route in scenario.mechanics.vehicles.map(\.path) + scenario.mechanics.aircraft.map(\.path) {
+                for point in route {
+                    XCTAssertTrue(map.contains(point), scenario.id)
+                    XCTAssertFalse(map.protectedCellSet.contains(point), scenario.id)
+                }
+                for (from, to) in zip(route, route.dropFirst()) {
+                    XCTAssertEqual(from.distance(to: to), 1, "Route jumps a hex: \(scenario.id)")
+                }
+            }
+            for route in scenario.mechanics.vehicles {
+                XCTAssertTrue(route.path.allSatisfy { walkable.contains($0) }, scenario.id)
+            }
+        }
+    }
+
+    func testLegacySquareSaveMigratesPositionsOnce() throws {
+        let scenario = try XCTUnwrap(ScenarioCatalog.bundled().scenarios.first { $0.id == "play-mode-tutorial" })
+        var legacy = try PlayableGameEngine.start(scenario, humanSide: .player)
+        legacy.schemaVersion = 2
+        for index in legacy.actors.indices {
+            legacy.actors[index].position = GridPoint(x: (legacy.actors[index].position.x - 1) / 2,
+                                                      y: (legacy.actors[index].position.y - 1) / 2)
+        }
+        legacy.moveTarget = GridPoint(x: 3, y: 3)
+        var save = PlayableGameSave(state: legacy)
+        save.schemaVersion = 2
+        let restored = try XCTUnwrap(PlayableSaveCodec.decodeState(from: PlayableSaveCodec.encode(save)))
+        XCTAssertEqual(restored.schemaVersion, 3)
+        XCTAssertEqual(restored.actors.map(\.position), scenario.actors.map(\.position))
+        XCTAssertEqual(restored.moveTarget, GridPoint(x: 7, y: 7))
+        let roundTrip = PlayableSaveCodec.decodeState(from: try PlayableSaveCodec.encode(PlayableGameSave(state: restored)))
+        XCTAssertEqual(roundTrip, restored)
+    }
+
+    func testManualHexMoveRejectsUnreachableDestination() throws {
+        var scenario = try XCTUnwrap(ScenarioCatalog.bundled().scenarios.first { $0.id == "play-mode-tutorial" })
+        var state = try PlayableGameEngine.start(scenario, humanSide: .player)
+        let actor = try XCTUnwrap(state.actors.first { $0.side == .player })
+        // Enclose this actor on all six edges while leaving distant terrain open.
+        for point in scenario.map.neighbors(of: actor.position) {
+            let index = point.y * scenario.map.width + point.x
+            scenario.map.cells[index].tags = [.wall]
+        }
+        XCTAssertTrue(PlayableGameEngine.legalMoveDestinations(for: actor.id, in: state, scenario: scenario).isEmpty)
+        let destination = GridPoint(x: actor.position.x + 3, y: actor.position.y)
+        XCTAssertThrowsError(try PlayableGameEngine.applying(.move(actorID: actor.id, destination: destination), to: state, scenario: scenario))
+        // Open a diagonal hex edge: the same direction is legal for human movement.
+        let diagonal = GridPoint(x: actor.position.x + 1, y: actor.position.y + 1)
+        scenario.map.cells[diagonal.y * scenario.map.width + diagonal.x].tags = [.field]
+        XCTAssertTrue(PlayableGameEngine.legalMoveDestinations(for: actor.id, in: state, scenario: scenario).contains(diagonal))
+        state = try PlayableGameEngine.applying(.move(actorID: actor.id, destination: diagonal), to: state, scenario: scenario)
+        XCTAssertEqual(state.actors.first { $0.id == actor.id }?.position, diagonal)
+    }
+
     func testBundledCatalogValidates() throws {
         let catalog = try ScenarioCatalog.bundled()
         let issues = ScenarioCatalog.validate(catalog)

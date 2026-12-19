@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scenarioID": "play-mode-tutorial",
-  "width": 10,
-  "height": 8,
-  "cellYards": 6,
+  "width": 20,
+  "height": 16,
+  "cellYards": 3,
   "legend": {
     ".": [
       "field"
@@ -31,14 +31,22 @@
     ]
   },
   "rows": [
-    "##########",
-    "#........#",
-    "#..c..c..#",
-    "#.0==.1..#",
-    "#..c..2..#",
-    "#........#",
-    "#...=....#",
-    "##########"
+    "####################",
+    "####################",
+    "##................##",
+    "##................##",
+    "##....cc....cc....##",
+    "##....cc....cc....##",
+    "##..00====..11....##",
+    "##..00====..11....##",
+    "##....cc....22....##",
+    "##....cc....22....##",
+    "##................##",
+    "##................##",
+    "##......==........##",
+    "##......==........##",
+    "####################",
+    "####################"
   ],
   "protectedCells": [],
   "movement": {
@@ -47,13 +55,11 @@
     "coverCost": 3,
     "blockedTags": [
       "wall",
-      "building",
-      "base",
-      "checkpoint",
       "river",
       "protected"
     ],
-    "notes": "Roads and tutorial lanes are fastest; cover slows movement; walls and protected cells block infantry movement."
+    "notes": "Each activation has 6 movement points. Roads cost 1; fields cost 2; vegetation and buildings cost 3. Walls, rivers, and protected hexes block movement."
   },
-  "notes": "Fictional training lane for selection, movement, attack, wait, and end-turn practice."
+  "notes": "Small pointy-top hexes cover the full map; odd rows offset right. Fictional training lane for selection, movement, attack, wait, and end-turn practice.",
+  "topology": "hex-odd-r"
 }

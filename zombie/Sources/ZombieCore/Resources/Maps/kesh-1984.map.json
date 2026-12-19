@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scenarioID": "kesh-1984",
-  "width": 14,
-  "height": 9,
-  "cellYards": 6,
+  "width": 28,
+  "height": 18,
+  "cellYards": 3,
   "legend": {
     ".": [
       "field"
@@ -33,30 +33,63 @@
       "cover"
     ],
     "2": [
-      "river",
+      "road",
       "exit",
       "objective"
     ]
   },
   "rows": [
-    "##############",
-    "#............#",
-    "#..c.........#",
-    "#..0......1..#",
-    "#..-.cPP.c-c.#",
-    "#.============",
-    "#..c.c.c.c1c2#",
-    "#............#",
-    "##############"
+    "############################",
+    "############################",
+    "##........................##",
+    "##........................##",
+    "##....cc..................##",
+    "##....cc..................##",
+    "##....00............11....##",
+    "##....00............11....##",
+    "##....--..ccPPPP..cc--cc..##",
+    "##....--..ccPPPP..cc--cc..##",
+    "##..========================",
+    "##..========================",
+    "##....cc..cc..cc..cc11cc22##",
+    "##....cc..cc..cc..cc11cc22##",
+    "##........................##",
+    "##........................##",
+    "############################",
+    "############################"
   ],
   "protectedCells": [
     {
-      "x": 6,
-      "y": 4
+      "x": 12,
+      "y": 8
     },
     {
-      "x": 7,
-      "y": 4
+      "x": 13,
+      "y": 8
+    },
+    {
+      "x": 12,
+      "y": 9
+    },
+    {
+      "x": 13,
+      "y": 9
+    },
+    {
+      "x": 14,
+      "y": 8
+    },
+    {
+      "x": 15,
+      "y": 8
+    },
+    {
+      "x": 14,
+      "y": 9
+    },
+    {
+      "x": 15,
+      "y": 9
     }
   ],
   "movement": {
@@ -65,13 +98,11 @@
     "coverCost": 3,
     "blockedTags": [
       "wall",
-      "building",
-      "base",
-      "checkpoint",
       "river",
       "protected"
     ],
-    "notes": "Roads, lanes, rails, and exits are fastest; cover, hedges, and elevation are slower; walls, buildings, bases, checkpoints, rivers, and protected cells block infantry movement."
+    "notes": "Each activation has 6 movement points. Roads cost 1; fields cost 2; vegetation and buildings cost 3. Walls, rivers, and protected hexes block movement."
   },
-  "notes": "Restaurant/civilian area is protected and cannot be targeted. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain."
+  "notes": "Small pointy-top hexes cover the full map; odd rows offset right. Restaurant/civilian area is protected and cannot be targeted. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain. The withdrawal objective is a traversable road crossing at the river edge.",
+  "topology": "hex-odd-r"
 }

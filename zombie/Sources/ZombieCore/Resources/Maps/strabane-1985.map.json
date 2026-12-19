@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scenarioID": "strabane-1985",
-  "width": 13,
-  "height": 9,
-  "cellYards": 6,
+  "width": 26,
+  "height": 18,
+  "cellYards": 3,
   "legend": {
     ".": [
       "field"
@@ -36,20 +36,41 @@
     ]
   },
   "rows": [
-    "#############",
-    "#...........#",
-    "#.c.........#",
-    "#c0c..c.c1c.#",
-    "E====P======#",
-    "#c0c..c.c.1.#",
-    "#.c.........#",
-    "#...........#",
-    "#############"
+    "##########################",
+    "##########################",
+    "##......................##",
+    "##......................##",
+    "##..cc..................##",
+    "##..cc..................##",
+    "##cc00cc....cc..cc11cc..##",
+    "##cc00cc....cc..cc11cc..##",
+    "EE========PP============##",
+    "EE========PP============##",
+    "##cc00cc....cc..cc..11..##",
+    "##cc00cc....cc..cc..11..##",
+    "##..cc..................##",
+    "##..cc..................##",
+    "##......................##",
+    "##......................##",
+    "##########################",
+    "##########################"
   ],
   "protectedCells": [
     {
-      "x": 5,
-      "y": 4
+      "x": 10,
+      "y": 8
+    },
+    {
+      "x": 11,
+      "y": 8
+    },
+    {
+      "x": 10,
+      "y": 9
+    },
+    {
+      "x": 11,
+      "y": 9
     }
   ],
   "movement": {
@@ -58,13 +79,11 @@
     "coverCost": 3,
     "blockedTags": [
       "wall",
-      "building",
-      "base",
-      "checkpoint",
       "river",
       "protected"
     ],
-    "notes": "Roads, lanes, rails, and exits are fastest; cover, hedges, and elevation are slower; walls, buildings, bases, checkpoints, rivers, and protected cells block infantry movement."
+    "notes": "Each activation has 6 movement points. Roads cost 1; fields cost 2; vegetation and buildings cost 3. Walls, rivers, and protected hexes block movement."
   },
-  "notes": "Town features are abstracted with protected noncombat cells. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain."
+  "notes": "Small pointy-top hexes cover the full map; odd rows offset right. Town features are abstracted with protected noncombat cells. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain.",
+  "topology": "hex-odd-r"
 }

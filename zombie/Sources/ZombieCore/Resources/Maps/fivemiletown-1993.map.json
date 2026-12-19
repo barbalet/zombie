@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scenarioID": "fivemiletown-1993",
-  "width": 13,
-  "height": 9,
-  "cellYards": 8,
+  "width": 26,
+  "height": 18,
+  "cellYards": 4,
   "legend": {
     ".": [
       "field"
@@ -33,20 +33,41 @@
     ]
   },
   "rows": [
-    "#############",
-    "#...........#",
-    "#...........#",
-    "#.c0c.......#",
-    "====o=..C...#",
-    "#.c.c..p....#",
-    "#...........#",
-    "#...........#",
-    "#############"
+    "##########################",
+    "##########################",
+    "##......................##",
+    "##......................##",
+    "##......................##",
+    "##......................##",
+    "##..cc00cc..............##",
+    "##..cc00cc..............##",
+    "========oo==....CC......##",
+    "========oo==....CC......##",
+    "##..cc..cc....pp........##",
+    "##..cc..cc....pp........##",
+    "##......................##",
+    "##......................##",
+    "##......................##",
+    "##......................##",
+    "##########################",
+    "##########################"
   ],
   "protectedCells": [
     {
-      "x": 7,
-      "y": 5
+      "x": 14,
+      "y": 10
+    },
+    {
+      "x": 15,
+      "y": 10
+    },
+    {
+      "x": 14,
+      "y": 11
+    },
+    {
+      "x": 15,
+      "y": 11
     }
   ],
   "movement": {
@@ -55,13 +76,11 @@
     "coverCost": 3,
     "blockedTags": [
       "wall",
-      "building",
-      "base",
-      "checkpoint",
       "river",
       "protected"
     ],
-    "notes": "Roads, lanes, rails, and exits are fastest; cover, hedges, and elevation are slower; walls, buildings, bases, checkpoints, rivers, and protected cells block infantry movement."
+    "notes": "Each activation has 6 movement points. Roads cost 1; fields cost 2; vegetation and buildings cost 3. Walls, rivers, and protected hexes block movement."
   },
-  "notes": "Main street route and protected civilian space are abstracted. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain."
+  "notes": "Small pointy-top hexes cover the full map; odd rows offset right. Main street route and protected civilian space are abstracted. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain.",
+  "topology": "hex-odd-r"
 }

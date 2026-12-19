@@ -1026,70 +1026,167 @@ struct PlaySetupPanelView: View {
     }
 }
 
+/// Shared pointy-top geometry for terrain, hit testing, and movement highlights.
+struct HexTileShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        for index in 0..<6 {
+            let angle = Double(index) * .pi / 3 - .pi / 2
+            let point = CGPoint(x: rect.midX + cos(angle) * rect.width / sqrt(3),
+                                y: rect.midY + sin(angle) * rect.height / 2)
+            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        }
+        path.closeSubpath()
+        return path
+    }
+}
+
+private enum HexTerrain: String, CaseIterable {
+    case field = "Field", vegetation = "Vegetation", road = "Road", building = "Building"
+    case wall = "Wall", water = "Water", rail = "Rail", border = "Border"
+    case helipad = "Helipad", protected = "Protected"
+
+    var color: Color {
+        switch self {
+        case .field: return Color(red: 0.70, green: 0.78, blue: 0.48)
+        case .vegetation: return Color(red: 0.26, green: 0.49, blue: 0.29)
+        case .road: return Color(red: 0.65, green: 0.65, blue: 0.60)
+        case .building: return Color(red: 0.69, green: 0.43, blue: 0.27)
+        case .wall: return Color(red: 0.32, green: 0.34, blue: 0.32)
+        case .water: return Color(red: 0.30, green: 0.59, blue: 0.73)
+        case .rail: return Color(red: 0.49, green: 0.44, blue: 0.38)
+        case .border: return Color(red: 0.80, green: 0.67, blue: 0.37)
+        case .helipad: return Color(red: 0.48, green: 0.63, blue: 0.63)
+        case .protected: return Color(red: 0.39, green: 0.36, blue: 0.48)
+        }
+    }
+
+    static func at(_ point: GridPoint, in map: ScenarioMap) -> HexTerrain {
+        let tags = map.tags(at: point)
+        if tags.contains(.protected) || map.protectedCells.contains(point) { return .protected }
+        if tags.contains(.wall) { return .wall }
+        if tags.contains(.river) { return .water }
+        if tags.contains(.building) || tags.contains(.base) || tags.contains(.checkpoint) { return .building }
+        if tags.contains(.helipad) { return .helipad }
+        if tags.contains(.rail) { return .rail }
+        if tags.contains(.road) || tags.contains(.lane) || tags.contains(.exit) { return .road }
+        if tags.contains(.cover) || tags.contains(.hedge) || tags.contains(.elevation) { return .vegetation }
+        if tags.contains(.border) { return .border }
+        return .field
+    }
+}
+
+struct HexMapView<Tile: View>: View {
+    let map: ScenarioMap
+    var blueLabel = "Blue force"
+    var redLabel = "Red force"
+    @ViewBuilder let tile: (GridPoint) -> Tile
+    @State private var zoom: CGFloat = 1
+
+    private var aspectRatio: CGFloat {
+        sqrt(3) * (CGFloat(map.width) + 0.5) / (1.5 * CGFloat(map.height - 1) + 2)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("\(map.width) × \(map.height) hexes · \(map.cellYards) yd / hex")
+                    .font(.caption).monospacedDigit()
+                Spacer()
+                Button { zoom = max(1, zoom - 0.5) } label: {
+                    Image(systemName: "minus.magnifyingglass")
+                }
+                .disabled(zoom == 1)
+                .accessibilityLabel("Zoom out hex map")
+                Button { zoom = min(3, zoom + 0.5) } label: {
+                    Image(systemName: "plus.magnifyingglass")
+                }
+                .disabled(zoom == 3)
+                .accessibilityLabel("Zoom in hex map")
+            }
+            GeometryReader { geometry in
+                let boardWidth = geometry.size.width * zoom
+                let hexWidth = boardWidth / (CGFloat(map.width) + 0.5)
+                let radius = hexWidth / sqrt(3)
+                ScrollView([.horizontal, .vertical]) {
+                    ZStack(alignment: .topLeading) {
+                        ForEach(0..<(map.width * map.height), id: \.self) { index in
+                            let point = GridPoint(x: index % map.width, y: index / map.width)
+                            tile(point)
+                                .frame(width: hexWidth, height: radius * 2)
+                                .position(x: hexWidth * (CGFloat(point.x) + 0.5 + (point.y % 2 == 1 ? 0.5 : 0)),
+                                          y: radius * (1 + 1.5 * CGFloat(point.y)))
+                        }
+                    }
+                    .frame(width: boardWidth, height: boardWidth / aspectRatio)
+                }
+                .background(Color(red: 0.16, green: 0.20, blue: 0.17))
+            }
+            .aspectRatio(aspectRatio, contentMode: .fit)
+            .accessibilityIdentifier("hex-map")
+
+            let terrain = Set(map.cells.map { HexTerrain.at($0.point, in: map) })
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 85), alignment: .leading)], alignment: .leading, spacing: 4) {
+                ForEach(HexTerrain.allCases.filter { terrain.contains($0) }, id: \.self) { type in
+                    HStack(spacing: 4) {
+                        HexTileShape().fill(type.color).frame(width: 12, height: 14)
+                        Text(type.rawValue).font(.caption2)
+                    }
+                }
+            }
+            HStack(spacing: 12) {
+                Label("Objective", systemImage: "diamond.fill").foregroundStyle(.purple)
+                Label(blueLabel, systemImage: "circle.fill").foregroundStyle(.blue)
+                Label(redLabel, systemImage: "circle.fill").foregroundStyle(.red)
+            }
+            .font(.caption2)
+        }
+        .padding(10)
+        .background(Color.primary.opacity(0.04))
+    }
+}
+
+struct HexTerrainTile: View {
+    let map: ScenarioMap
+    let point: GridPoint
+    var objective = false
+
+    var body: some View {
+        HexTileShape()
+            .fill(HexTerrain.at(point, in: map).color)
+            .overlay { HexTileShape().stroke(Color.black.opacity(0.25), lineWidth: 0.6) }
+            .overlay {
+                if objective {
+                    HexTileShape().stroke(Color.purple, lineWidth: 2.5)
+                    Image(systemName: "diamond.fill")
+                        .resizable().scaledToFit().padding(5).foregroundStyle(.purple)
+                }
+            }
+    }
+}
+
 struct ScenarioBoardView: View {
     let scenario: ZombieScenario
 
     var body: some View {
-        let columns = Array(repeating: GridItem(.fixed(26), spacing: 2), count: scenario.map.width)
-        LazyVGrid(columns: columns, spacing: 2) {
-            ForEach(0..<(scenario.map.width * scenario.map.height), id: \.self) { index in
-                let point = GridPoint(x: index % scenario.map.width, y: index / scenario.map.width)
-                Rectangle()
-                    .fill(color(for: point))
-                    .overlay {
-                        if actor(at: point) != nil {
-                            Circle().fill(actor(at: point)?.side == .player ? Color.blue : Color.red).padding(5)
-                        } else if vehicleTouches(point) {
-                            RoundedRectangle(cornerRadius: 3).fill(Color.yellow.opacity(0.75)).padding(7)
-                        } else if aircraftTouches(point) {
-                            Image(systemName: "airplane").font(.caption2).foregroundStyle(.blue)
-                        } else if indirectImpact(at: point) != nil {
-                            Image(systemName: "scope").font(.caption2).foregroundStyle(.red)
-                        } else if explosive(at: point) != nil {
-                            Image(systemName: "burst.fill").font(.caption2).foregroundStyle(.orange)
-                        }
+        HexMapView(map: scenario.map) { point in
+            HexTerrainTile(map: scenario.map, point: point, objective: scenario.objective.point == point)
+                .overlay {
+                    if let actor = scenario.actors.first(where: { $0.position == point }) {
+                        Circle().fill(actor.side == .player ? Color.blue : Color.red)
+                            .overlay(Circle().stroke(.white, lineWidth: 1)).padding(3)
+                    } else if scenario.mechanics.vehicles.contains(where: { $0.path.contains(point) }) {
+                        Circle().fill(Color.yellow).padding(6)
+                    } else if scenario.mechanics.aircraft.contains(where: { $0.path.contains(point) }) {
+                        Image(systemName: "airplane").font(.system(size: 9)).foregroundStyle(.blue)
+                    } else if scenario.mechanics.indirectFire.contains(where: { $0.target == point || $0.scatter.contains(point) }) {
+                        Image(systemName: "scope").font(.system(size: 10)).foregroundStyle(.red)
+                    } else if scenario.mechanics.explosives.contains(where: { $0.point == point }) {
+                        Image(systemName: "burst.fill").font(.system(size: 10)).foregroundStyle(.orange)
                     }
-                    .frame(width: 26, height: 26)
-                    .accessibilityLabel("Cell \(point.x), \(point.y)")
-            }
+                }
+                .accessibilityLabel("\(HexTerrain.at(point, in: scenario.map).rawValue) hex \(point.id)")
         }
-        .padding(10)
-        .background(Color.black.opacity(0.08))
-    }
-
-    private func actor(at point: GridPoint) -> ScenarioActor? {
-        scenario.actors.first { $0.position == point }
-    }
-
-    private func explosive(at point: GridPoint) -> ExplosiveHazard? {
-        scenario.mechanics.explosives.first { $0.point == point }
-    }
-
-    private func vehicleTouches(_ point: GridPoint) -> Bool {
-        scenario.mechanics.vehicles.contains { $0.path.contains(point) }
-    }
-
-    private func aircraftTouches(_ point: GridPoint) -> Bool {
-        scenario.mechanics.aircraft.contains { $0.path.contains(point) }
-    }
-
-    private func indirectImpact(at point: GridPoint) -> IndirectFirePlan? {
-        scenario.mechanics.indirectFire.first { $0.target == point || $0.scatter.contains(point) }
-    }
-
-    private func color(for point: GridPoint) -> Color {
-        if scenario.objective.point == point { return .purple.opacity(0.7) }
-        if scenario.map.protectedCellSet.contains(point) { return .black.opacity(0.42) }
-        let tags = scenario.map.cells.first { $0.point == point }?.tags ?? []
-        if tags.contains(.checkpoint) || tags.contains(.base) { return .gray.opacity(0.75) }
-        if tags.contains(.building) { return .brown.opacity(0.6) }
-        if tags.contains(.road) || tags.contains(.lane) { return .gray.opacity(0.35) }
-        if tags.contains(.hedge) || tags.contains(.cover) || tags.contains(.wall) { return .green.opacity(0.45) }
-        if tags.contains(.border) { return .orange.opacity(0.45) }
-        if tags.contains(.river) { return .cyan.opacity(0.45) }
-        if tags.contains(.rail) { return .mint.opacity(0.5) }
-        if tags.contains(.helipad) { return .blue.opacity(0.35) }
-        return .green.opacity(0.18)
     }
 }
 
@@ -1150,7 +1247,7 @@ struct MechanicsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Vehicle and Checkpoint Systems").font(.headline)
             ForEach(mechanics.vehicles) { vehicle in
-                Text("\(vehicle.label): \(vehicle.path.count) route cells").font(.callout)
+                Text("\(vehicle.label): \(vehicle.path.count) route hexes").font(.callout)
             }
             ForEach(mechanics.explosives) { hazard in
                 Text("\(hazard.label): \(hazard.abstractEffect)").font(.callout)
@@ -1331,11 +1428,10 @@ struct PlayModeView: View {
                             if legalMoves.isEmpty {
                                 Text("No legal move selected.").font(.caption).foregroundStyle(.secondary)
                             } else {
-                                ForEach(legalMoves) { point in
-                                    Button(point.id) {
-                                        store.moveSelectedActor(to: point, in: scenario)
-                                    }
-                                }
+                                Text("\(legalMoves.count) reachable hexes. Click an outlined hex on the map.")
+                                    .font(.caption)
+                                Text(scenario.map.movement.notes)
+                                    .font(.caption).foregroundStyle(.secondary)
                             }
                         } else {
                             if legalTargets.isEmpty {
@@ -1718,75 +1814,85 @@ struct ActorInspectorView: View {
 }
 
 struct PlayBoardView: View {
+    @EnvironmentObject private var store: ZombieAppStore
     let scenario: ZombieScenario
     let game: PlayableGameState
     let legalMoves: [GridPoint]
     let legalTargets: [PlayableActorState]
 
     var body: some View {
-        let movePoints = Set(legalMoves)
-        let targetIDs = Set(legalTargets.map(\.id))
-        let columns = Array(repeating: GridItem(.fixed(26), spacing: 2), count: scenario.map.width)
-        LazyVGrid(columns: columns, spacing: 2) {
-            ForEach(0..<(scenario.map.width * scenario.map.height), id: \.self) { index in
-                let point = GridPoint(x: index % scenario.map.width, y: index / scenario.map.width)
-                Rectangle()
-                    .fill(color(for: point, movePoints: movePoints))
-                    .overlay {
-                        if let actor = actor(at: point) {
-                            ZStack {
-                                Circle()
-                                    .fill(targetIDs.contains(actor.id) ? Color.red : (actor.side == game.humanSide ? Color.blue : Color.red))
-                                    .padding(5)
+        let movePoints = store.selectedPlayAction == .move ? Set(legalMoves) : []
+        let targetIDs = store.selectedPlayAction == .attack ? Set(legalTargets.map(\.id)) : []
+        VStack(alignment: .leading, spacing: 6) {
+            HexMapView(map: scenario.map, blueLabel: "Your side", redLabel: "Opponent") { point in
+                Button { activate(point, movePoints: movePoints, targetIDs: targetIDs) } label: {
+                    HexTerrainTile(map: scenario.map, point: point, objective: scenario.objective.point == point)
+                        .overlay {
+                            if movePoints.contains(point) {
+                                HexTileShape().stroke(Color.cyan, lineWidth: 2)
+                                Circle().fill(Color.cyan).padding(7)
+                            }
+                            if game.moveTarget == point {
+                                HexTileShape().stroke(Color.white, lineWidth: 2)
+                            }
+                            if let actor = actor(at: point) {
+                                Circle().fill(actor.side == game.humanSide ? Color.blue : Color.red)
+                                    .overlay(Circle().stroke(.white, lineWidth: 1)).padding(3)
+                                if game.selectedActorID == actor.id {
+                                    HexTileShape().stroke(Color.white, lineWidth: 2.5)
+                                }
                                 if targetIDs.contains(actor.id) {
-                                    Circle().stroke(Color.yellow, lineWidth: 2).padding(3)
+                                    HexTileShape().stroke(Color.yellow, lineWidth: 2.5)
                                 }
                                 if actor.acted {
-                                    Circle().stroke(Color.white, lineWidth: 2).padding(4)
+                                    Image(systemName: "checkmark").font(.system(size: 8, weight: .bold)).foregroundStyle(.white)
                                 }
                             }
-                        } else if movePoints.contains(point) {
-                            RoundedRectangle(cornerRadius: 4)
-                                .stroke(Color.blue, lineWidth: 2)
-                                .padding(3)
                         }
-                    }
-                    .frame(width: 26, height: 26)
-                    .accessibilityLabel(accessibilityLabel(for: point, movePoints: movePoints, targetIDs: targetIDs))
+                        .contentShape(HexTileShape())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("play-hex-\(point.x)-\(point.y)")
+                .accessibilityLabel(accessibilityLabel(for: point, movePoints: movePoints, targetIDs: targetIDs))
+                .disabled(!canActivate(point, movePoints: movePoints, targetIDs: targetIDs))
             }
+            Text("Select a unit, then click an outlined hex to move. 6 movement points per activation.")
+                .font(.caption).foregroundStyle(.secondary)
         }
-        .padding(10)
-        .background(Color.black.opacity(0.08))
     }
 
     private func actor(at point: GridPoint) -> PlayableActorState? {
         game.actors.first { $0.position == point && $0.active }
     }
 
-    private func color(for point: GridPoint, movePoints: Set<GridPoint>) -> Color {
-        if movePoints.contains(point) { return .blue.opacity(0.32) }
-        if game.moveTarget == point { return .blue.opacity(0.45) }
-        if scenario.objective.point == point { return .purple.opacity(0.7) }
-        if scenario.map.protectedCellSet.contains(point) { return .black.opacity(0.42) }
-        let tags = scenario.map.tags(at: point)
-        if tags.contains(.checkpoint) || tags.contains(.base) { return .gray.opacity(0.75) }
-        if tags.contains(.building) { return .brown.opacity(0.6) }
-        if tags.contains(.road) || tags.contains(.lane) { return .gray.opacity(0.35) }
-        if tags.contains(.hedge) || tags.contains(.cover) || tags.contains(.wall) { return .green.opacity(0.45) }
-        if tags.contains(.border) { return .orange.opacity(0.45) }
-        if tags.contains(.river) { return .cyan.opacity(0.45) }
-        if tags.contains(.rail) { return .mint.opacity(0.5) }
-        return .green.opacity(0.18)
+    private func canActivate(_ point: GridPoint, movePoints: Set<GridPoint>, targetIDs: Set<String>) -> Bool {
+        guard game.phase == .humanActivation, !game.finished else { return false }
+        if let actor = actor(at: point) {
+            return (actor.side == game.humanSide && !actor.acted) || targetIDs.contains(actor.id)
+        }
+        return movePoints.contains(point)
+    }
+
+    private func activate(_ point: GridPoint, movePoints: Set<GridPoint>, targetIDs: Set<String>) {
+        if let actor = actor(at: point) {
+            if targetIDs.contains(actor.id) {
+                store.attackSelectedTarget(actor.id, in: scenario)
+            } else if actor.side == game.humanSide && !actor.acted {
+                store.selectActor(actor.id)
+            }
+        } else if movePoints.contains(point) {
+            store.moveSelectedActor(to: point, in: scenario)
+        }
     }
 
     private func accessibilityLabel(for point: GridPoint, movePoints: Set<GridPoint>, targetIDs: Set<String>) -> String {
-        if movePoints.contains(point) {
-            return "Legal move cell \(point.x), \(point.y)"
+        let terrain = HexTerrain.at(point, in: scenario.map).rawValue
+        if movePoints.contains(point) { return "Move to \(terrain) hex \(point.id)" }
+        if let actor = actor(at: point) {
+            let name = scenario.actors.first { $0.id == actor.id }?.name ?? actor.id
+            return "\(targetIDs.contains(actor.id) ? "Attack" : "Select") \(name), \(terrain) hex \(point.id)"
         }
-        if let actor = actor(at: point), targetIDs.contains(actor.id) {
-            return "Legal target \(actor.id)"
-        }
-        return "Play cell \(point.x), \(point.y)"
+        return "\(terrain) hex \(point.id)"
     }
 }
 

@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scenarioID": "drummuckavall-1975",
-  "width": 14,
-  "height": 9,
-  "cellYards": 8,
+  "width": 28,
+  "height": 18,
+  "cellYards": 4,
   "legend": {
     ".": [
       "field"
@@ -42,32 +42,37 @@
     ]
   },
   "rows": [
-    "##############",
-    "#............#",
-    "#............#",
-    "#|0c.c...c.c.#",
-    "#=====~~==1==#",
-    "#c0c.c...c.2.#",
-    "#............#",
-    "#............#",
-    "##############"
+    "############################",
+    "############################",
+    "##........................##",
+    "##........................##",
+    "##........................##",
+    "##........................##",
+    "##||00cc..cc......cc..cc..##",
+    "##||00cc..cc......cc..cc..##",
+    "##==========~~~~====11====##",
+    "##==========~~~~====11====##",
+    "##cc00cc..cc......cc..22..##",
+    "##cc00cc..cc......cc..22..##",
+    "##........................##",
+    "##........................##",
+    "##........................##",
+    "##........................##",
+    "############################",
+    "############################"
   ],
-  "protectedCells": [
-
-  ],
+  "protectedCells": [],
   "movement": {
     "defaultCost": 2,
     "roadCost": 1,
     "coverCost": 3,
     "blockedTags": [
       "wall",
-      "building",
-      "base",
-      "checkpoint",
       "river",
       "protected"
     ],
-    "notes": "Roads, lanes, rails, and exits are fastest; cover, hedges, and elevation are slower; walls, buildings, bases, checkpoints, rivers, and protected cells block infantry movement."
+    "notes": "Each activation has 6 movement points. Roads cost 1; fields cost 2; vegetation and buildings cost 3. Walls, rivers, and protected hexes block movement."
   },
-  "notes": "Observation post, border edge, stream, and concealed firing positions are abstracted. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain."
+  "notes": "Small pointy-top hexes cover the full map; odd rows offset right. Observation post, border edge, stream, and concealed firing positions are abstracted. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain.",
+  "topology": "hex-odd-r"
 }

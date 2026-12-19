@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scenarioID": "lynx-shootdown-1994",
-  "width": 12,
-  "height": 10,
-  "cellYards": 20,
+  "width": 24,
+  "height": 20,
+  "cellYards": 10,
   "legend": {
     ".": [
       "field"
@@ -35,21 +35,43 @@
     ]
   },
   "rows": [
-    "############",
-    "#..........#",
-    "#........--#",
-    "#.c.c.c.--.#",
-    "#.======0=.#",
-    "#.c-c.cp-c.#",
-    "#..1.......#",
-    "#..........#",
-    "#..........#",
-    "############"
+    "########################",
+    "########################",
+    "##....................##",
+    "##....................##",
+    "##................----##",
+    "##................----##",
+    "##..cc..cc..cc..----..##",
+    "##..cc..cc..cc..----..##",
+    "##..============00==..##",
+    "##..============00==..##",
+    "##..cc--cc..ccpp--cc..##",
+    "##..cc--cc..ccpp--cc..##",
+    "##....11..............##",
+    "##....11..............##",
+    "##....................##",
+    "##....................##",
+    "##....................##",
+    "##....................##",
+    "########################",
+    "########################"
   ],
   "protectedCells": [
     {
-      "x": 7,
-      "y": 5
+      "x": 14,
+      "y": 10
+    },
+    {
+      "x": 15,
+      "y": 10
+    },
+    {
+      "x": 14,
+      "y": 11
+    },
+    {
+      "x": 15,
+      "y": 11
     }
   ],
   "movement": {
@@ -58,13 +80,11 @@
     "coverCost": 3,
     "blockedTags": [
       "wall",
-      "building",
-      "base",
-      "checkpoint",
       "river",
       "protected"
     ],
-    "notes": "Roads, lanes, rails, and exits are fastest; cover, hedges, and elevation are slower; walls, buildings, bases, checkpoints, rivers, and protected cells block infantry movement."
+    "notes": "Each activation has 6 movement points. Roads cost 1; fields cost 2; vegetation and buildings cost 3. Walls, rivers, and protected hexes block movement."
   },
-  "notes": "Crossmaglen helipad is a structure marker; nearby civilian space is protected. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain."
+  "notes": "Small pointy-top hexes cover the full map; odd rows offset right. Crossmaglen helipad is a structure marker; nearby civilian space is protected. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain.",
+  "topology": "hex-odd-r"
 }

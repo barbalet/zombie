@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scenarioID": "newry-mortar-1985",
-  "width": 12,
-  "height": 9,
-  "cellYards": 18,
+  "width": 24,
+  "height": 18,
+  "cellYards": 9,
   "legend": {
     ".": [
       "field"
@@ -33,20 +33,41 @@
     ]
   },
   "rows": [
-    "############",
-    "#..........#",
-    "#..........#",
-    "#c.c.c...c.#",
-    "#======B0=.#",
-    "#c-c.p...c.#",
-    "#.-........#",
-    "#..........#",
-    "############"
+    "########################",
+    "########################",
+    "##....................##",
+    "##....................##",
+    "##....................##",
+    "##....................##",
+    "##cc..cc..cc......cc..##",
+    "##cc..cc..cc......cc..##",
+    "##============BB00==..##",
+    "##============BB00==..##",
+    "##cc--cc..pp......cc..##",
+    "##cc--cc..pp......cc..##",
+    "##..--................##",
+    "##..--................##",
+    "##....................##",
+    "##....................##",
+    "########################",
+    "########################"
   ],
   "protectedCells": [
     {
-      "x": 5,
-      "y": 5
+      "x": 10,
+      "y": 10
+    },
+    {
+      "x": 11,
+      "y": 10
+    },
+    {
+      "x": 10,
+      "y": 11
+    },
+    {
+      "x": 11,
+      "y": 11
     }
   ],
   "movement": {
@@ -55,13 +76,11 @@
     "coverCost": 3,
     "blockedTags": [
       "wall",
-      "building",
-      "base",
-      "checkpoint",
       "river",
       "protected"
     ],
-    "notes": "Roads, lanes, rails, and exits are fastest; cover, hedges, and elevation are slower; walls, buildings, bases, checkpoints, rivers, and protected cells block infantry movement."
+    "notes": "Each activation has 6 movement points. Roads cost 1; fields cost 2; vegetation and buildings cost 3. Walls, rivers, and protected hexes block movement."
   },
-  "notes": "Police station and surrounding civilian area are abstracted for high-level Play Mode. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain."
+  "notes": "Small pointy-top hexes cover the full map; odd rows offset right. Police station and surrounding civilian area are abstracted for high-level Play Mode. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain.",
+  "topology": "hex-odd-r"
 }

@@ -518,12 +518,16 @@ public enum PlayableAbstractEngine {
             guard currentProgress < vehicle.path.count else {
                 continue
             }
-            let point = vehicle.path[currentProgress]
-            state.routeProgress[vehicle.id] = currentProgress + 1
-            if protectedCells.contains(point) {
-                appendEvent(&state, phase: "protected-zone", actor: vehicle.label, target: point.id, summary: "\(vehicle.label) route was blocked from protected cell \(point.id).")
-            } else {
-                appendEvent(&state, phase: "vehicle-route", actor: vehicle.label, target: point.id, summary: "\(vehicle.label) reaches route marker \(point.id).")
+            // Keep the original route pace after subdividing each map cell.
+            let end = min(vehicle.path.count, currentProgress + (currentProgress == 0 ? 1 : 2))
+            for index in currentProgress..<end {
+                let point = vehicle.path[index]
+                if protectedCells.contains(point) {
+                    appendEvent(&state, phase: "protected-zone", actor: vehicle.label, target: point.id, summary: "\(vehicle.label) route was blocked from protected cell \(point.id).")
+                    break
+                }
+                state.routeProgress[vehicle.id] = index + 1
+                appendEvent(&state, phase: "vehicle-route", actor: vehicle.label, target: point.id, summary: "\(vehicle.label) reaches route hex \(point.id).")
             }
         }
 
@@ -591,11 +595,13 @@ public enum PlayableAbstractEngine {
 
     private static func resolveHazards(_ state: inout AbstractPlayableGameState, scenario: ZombieScenario) {
         for vehicle in scenario.mechanics.vehicles.sorted(by: { $0.id < $1.id }) {
-            guard let point = currentPoint(for: vehicle, in: state) else {
+            let progress = state.routeProgress[vehicle.id, default: 0]
+            guard progress > 0 else {
                 continue
             }
             for hazard in scenario.mechanics.explosives.sorted(by: { $0.id < $1.id }) where !state.triggeredHazardIDs.contains(hazard.id) {
-                guard point.distance(to: hazard.point) <= max(0, hazard.radius) else {
+                // Check every crossed hex, including intermediate steps of an advance.
+                guard vehicle.path.prefix(progress).contains(where: { $0.distance(to: hazard.point) <= max(0, hazard.radius) }) else {
                     continue
                 }
                 state.triggeredHazardIDs.insert(hazard.id)
@@ -764,16 +770,8 @@ public enum PlayableAbstractEngine {
         }
     }
 
-    private static func currentPoint(for vehicle: VehicleRoute, in state: AbstractPlayableGameState) -> GridPoint? {
-        let progress = state.routeProgress[vehicle.id, default: 0]
-        guard progress > 0, !vehicle.path.isEmpty else {
-            return nil
-        }
-        return vehicle.path[min(progress - 1, vehicle.path.count - 1)]
-    }
-
     private static func lanePoint(for lane: AircraftLane, turn: Int) -> GridPoint? {
-        let laneIndex = min(max(turn - lane.entryTurn, 0), max(0, lane.path.count - 1))
+        let laneIndex = min(max(turn - lane.entryTurn, 0) * 2, max(0, lane.path.count - 1))
         return lane.path[safe: laneIndex]
     }
 
@@ -836,7 +834,7 @@ public enum PlayableGameEngine {
         }
 
         return PlayableGameState(
-            schemaVersion: 2,
+            schemaVersion: 3,
             scenarioID: scenario.id,
             humanSide: humanSide,
             difficulty: difficulty,
@@ -957,8 +955,7 @@ public enum PlayableGameEngine {
             return []
         }
         let occupied = Set(state.actors.filter { $0.id != actorID && $0.active }.map(\.position))
-        return neighbors(of: actor.position, in: scenario.map)
-            .filter { scenario.map.movementCost(at: $0) != nil && !occupied.contains($0) }
+        return scenario.map.movementPaths(from: actor.position, occupied: occupied).keys
             .sorted { $0.id < $1.id }
     }
 
@@ -1113,8 +1110,8 @@ public enum PlayableGameEngine {
     }
 
     private static func canAttack(_ actor: PlayableActorState, target: PlayableActorState, state: PlayableGameState, scenario: ZombieScenario) -> Bool {
-        guard !scenario.map.protectedCellSet.contains(actor.position),
-              !scenario.map.protectedCellSet.contains(target.position) else {
+        guard !scenario.map.isProtected(actor.position),
+              !scenario.map.isProtected(target.position) else {
             return false
         }
         guard let actorScenario = scenario.actors.first(where: { $0.id == actor.id }),
@@ -1159,8 +1156,7 @@ public enum PlayableGameEngine {
             return nil
         }
 
-        return neighbors(of: start, in: scenario.map)
-            .filter { scenario.map.movementCost(at: $0) != nil && !occupied.contains($0) }
+        return scenario.map.movementPaths(from: start, occupied: occupied).keys
             .sorted { left, right in
                 let leftScore = moveScore(left, enemies: enemies, scenario: scenario, difficulty: difficulty)
                 let rightScore = moveScore(right, enemies: enemies, scenario: scenario, difficulty: difficulty)
@@ -1270,7 +1266,7 @@ public enum PlayableGameEngine {
     private static func moveScore(_ point: GridPoint, enemies: [PlayableActorState], scenario: ZombieScenario, difficulty: PlayableAIDifficulty) -> Int {
         let enemyDistance = enemies.map { point.distance(to: $0.position) }.min() ?? 0
         let objectiveDistance = point.distance(to: scenario.objective.point)
-        let coverBonus = scenario.map.coverCells.contains(point) ? 3 : 0
+        let coverBonus = scenario.map.providesCover(at: point) ? 3 : 0
         let movementPenalty = scenario.map.movementCost(at: point) ?? 9
 
         switch difficulty {
@@ -1289,16 +1285,6 @@ public enum PlayableGameEngine {
 
     private static func appendEvent(_ state: inout PlayableGameState, phase: String, actor: String, target: String, summary: String) {
         state.events.append(ScenarioEvent(id: state.events.count + 1, turn: state.turn, phase: phase, actor: actor, target: target, summary: summary))
-    }
-
-    private static func neighbors(of point: GridPoint, in map: ScenarioMap) -> [GridPoint] {
-        [
-            GridPoint(x: point.x + 1, y: point.y),
-            GridPoint(x: point.x - 1, y: point.y),
-            GridPoint(x: point.x, y: point.y + 1),
-            GridPoint(x: point.x, y: point.y - 1)
-        ]
-        .filter { map.contains($0) }
     }
 
     private static func makeCharacter(from actor: ScenarioActor, state: PlayableActorState, scenarioID: String, index: Int) -> FocCharacter {

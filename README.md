@@ -47,6 +47,8 @@ Scenario data should include:
 
 ## Current Demo State
 
+All 25 maps now use small colored hexes across roads, buildings, and vegetation. Select a unit and click a highlighted hex to move along a terrain-costed path through six neighboring directions. Maps support zooming, and older Play Mode saves migrate to the new coordinates. See [colored hex maps](zombie/docs/hex-maps.md) for controls and data details.
+
 The first 200-cycle implementation now includes a local SwiftPM workspace and `zombie.xcodeproj` Mac Catalyst app. The app loads the bundled catalog, searches and filters scenarios, shows source links, warnings, force/actor panels, tactical grid previews, confidence metadata, and deterministic regression previews.
 
 Cycle 201 starts the playable-game pass. The existing automated path is now treated as **Preview Mode**: it runs deterministic scenario playback for validation, demonstrations, and regression checks. The new **Play Mode** path is being added beside it so a user can choose a side and step through a scenario manually.

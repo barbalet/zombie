@@ -91,6 +91,12 @@ public enum ScenarioCatalog {
         if scenario.map.cellYards < 1 {
             issue(.error, "cellYards must be positive")
         }
+        if scenario.map.cells.count != scenario.map.width * scenario.map.height || Set(scenario.map.cells.map(\.point)).count != scenario.map.cells.count {
+            issue(.error, "hex map must define each terrain hex exactly once")
+        }
+        if scenario.map.cells.contains(where: { !scenario.map.contains($0.point) }) {
+            issue(.error, "terrain hex is outside the map")
+        }
         if scenario.mapFile?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false {
             issue(.error, "scenario requires an external map file")
         }
@@ -102,6 +108,9 @@ public enum ScenarioCatalog {
         }
         if !contains(scenario.objective.point, in: scenario.map) {
             issue(.error, "objective point is outside the map")
+        }
+        if scenario.map.movementCost(at: scenario.objective.point) == nil {
+            issue(.error, "objective must be on a traversable hex")
         }
         if scenario.forces.count < 2 {
             issue(.error, "at least two forces are required")
@@ -120,6 +129,9 @@ public enum ScenarioCatalog {
             }
             if scenario.map.protectedCellSet.contains(actor.position) {
                 issue(.error, "actor \(actor.id) starts in a protected cell")
+            }
+            if scenario.map.movementCost(at: actor.position) == nil {
+                issue(.error, "actor \(actor.id) starts on blocked terrain")
             }
             if actor.stats.values.contains(where: { $0 < 0 || $0 > 10 }) {
                 issue(.error, "actor \(actor.id) has stat outside 0...10")
@@ -143,6 +155,9 @@ public enum ScenarioCatalog {
             for point in vehicle.path where !contains(point, in: scenario.map) {
                 issue(.error, "vehicle \(vehicle.id) route leaves the map")
             }
+            if zip(vehicle.path, vehicle.path.dropFirst()).contains(where: { $0.distance(to: $1) != 1 }) {
+                issue(.error, "vehicle \(vehicle.id) route must follow adjacent hexes")
+            }
         }
         for hazard in scenario.mechanics.explosives where !contains(hazard.point, in: scenario.map) {
             issue(.error, "explosive \(hazard.id) is outside the map")
@@ -159,6 +174,9 @@ public enum ScenarioCatalog {
             }
             for point in aircraft.path where !contains(point, in: scenario.map) {
                 issue(.error, "aircraft \(aircraft.id) lane leaves the map")
+            }
+            if zip(aircraft.path, aircraft.path.dropFirst()).contains(where: { $0.distance(to: $1) != 1 }) {
+                issue(.error, "aircraft \(aircraft.id) lane must follow adjacent hexes")
             }
         }
         for fire in scenario.mechanics.indirectFire {

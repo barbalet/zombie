@@ -95,6 +95,7 @@
         "width": { "type": "integer", "minimum": 4 },
         "height": { "type": "integer", "minimum": 4 },
         "cellYards": { "type": "integer", "minimum": 1 },
+        "topology": { "enum": ["hex-odd-r"] },
         "cells": {
           "type": "array",
           "items": { "$ref": "#/$defs/mapCell" }

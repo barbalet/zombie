@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scenarioID": "warrenpoint-1979",
-  "width": 14,
-  "height": 9,
-  "cellYards": 12,
+  "width": 28,
+  "height": 18,
+  "cellYards": 6,
   "legend": {
     ".": [
       "field"
@@ -30,20 +30,41 @@
     ]
   },
   "rows": [
-    "##############",
-    "#............#",
-    "#.......c....#",
-    "#.c.c..c.c...#",
-    "====o=.====..#",
-    "#.c.c..c.c...#",
-    "0.....p......#",
-    "#............#",
-    "##############"
+    "############################",
+    "############################",
+    "##........................##",
+    "##........................##",
+    "##..............cc........##",
+    "##..............cc........##",
+    "##..cc..cc....cc..cc......##",
+    "##..cc..cc....cc..cc......##",
+    "========oo==..========....##",
+    "========oo==..========....##",
+    "##..cc..cc....cc..cc......##",
+    "##..cc..cc....cc..cc......##",
+    "00..........pp............##",
+    "00..........pp............##",
+    "##........................##",
+    "##........................##",
+    "############################",
+    "############################"
   ],
   "protectedCells": [
     {
-      "x": 6,
-      "y": 6
+      "x": 12,
+      "y": 12
+    },
+    {
+      "x": 13,
+      "y": 12
+    },
+    {
+      "x": 12,
+      "y": 13
+    },
+    {
+      "x": 13,
+      "y": 13
     }
   ],
   "movement": {
@@ -52,13 +73,11 @@
     "coverCost": 3,
     "blockedTags": [
       "wall",
-      "building",
-      "base",
-      "checkpoint",
       "river",
       "protected"
     ],
-    "notes": "Roads, lanes, rails, and exits are fastest; cover, hedges, and elevation are slower; walls, buildings, bases, checkpoints, rivers, and protected cells block infantry movement."
+    "notes": "Each activation has 6 movement points. Roads cost 1; fields cost 2; vegetation and buildings cost 3. Walls, rivers, and protected hexes block movement."
   },
-  "notes": "River/border and civilian risk are abstracted as protected terrain and no-fire cells. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain."
+  "notes": "Small pointy-top hexes cover the full map; odd rows offset right. River/border and civilian risk are abstracted as protected terrain and no-fire cells. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain.",
+  "topology": "hex-odd-r"
 }

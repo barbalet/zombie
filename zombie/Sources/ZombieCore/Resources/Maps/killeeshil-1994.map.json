@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scenarioID": "killeeshil-1994",
-  "width": 13,
-  "height": 9,
-  "cellYards": 8,
+  "width": 26,
+  "height": 18,
+  "cellYards": 4,
   "legend": {
     ".": [
       "field"
@@ -30,24 +30,57 @@
     ]
   },
   "rows": [
-    "#############",
-    "#...........#",
-    "#.c.c.......#",
-    "#c=g=c......#",
-    "====o=......#",
-    "#c.c.pp.....#",
-    "#...........#",
-    "#...........#",
-    "#############"
+    "##########################",
+    "##########################",
+    "##......................##",
+    "##......................##",
+    "##..cc..cc..............##",
+    "##..cc..cc..............##",
+    "##cc==gg==cc............##",
+    "##cc==gg==cc............##",
+    "========oo==............##",
+    "========oo==............##",
+    "##cc..cc..pppp..........##",
+    "##cc..cc..pppp..........##",
+    "##......................##",
+    "##......................##",
+    "##......................##",
+    "##......................##",
+    "##########################",
+    "##########################"
   ],
   "protectedCells": [
     {
-      "x": 5,
-      "y": 5
+      "x": 10,
+      "y": 10
     },
     {
-      "x": 6,
-      "y": 5
+      "x": 11,
+      "y": 10
+    },
+    {
+      "x": 10,
+      "y": 11
+    },
+    {
+      "x": 11,
+      "y": 11
+    },
+    {
+      "x": 12,
+      "y": 10
+    },
+    {
+      "x": 13,
+      "y": 10
+    },
+    {
+      "x": 12,
+      "y": 11
+    },
+    {
+      "x": 13,
+      "y": 11
     }
   ],
   "movement": {
@@ -56,13 +89,11 @@
     "coverCost": 3,
     "blockedTags": [
       "wall",
-      "building",
-      "base",
-      "checkpoint",
       "river",
       "protected"
     ],
-    "notes": "Roads, lanes, rails, and exits are fastest; cover, hedges, and elevation are slower; walls, buildings, bases, checkpoints, rivers, and protected cells block infantry movement."
+    "notes": "Each activation has 6 movement points. Roads cost 1; fields cost 2; vegetation and buildings cost 3. Walls, rivers, and protected hexes block movement."
   },
-  "notes": "Civilian traffic is protected and not simulated as actors. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain."
+  "notes": "Small pointy-top hexes cover the full map; odd rows offset right. Civilian traffic is protected and not simulated as actors. Generated full-grid terrain map for movement, cover, roads, walls, protected cells, and blocked terrain.",
+  "topology": "hex-odd-r"
 }
